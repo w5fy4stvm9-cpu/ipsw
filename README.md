@@ -1,3 +1,5 @@
+> **Credit:** This is a copy of the [blacktop](https://github.com/blacktop) project's [ipsw](https://github.com/blacktop/ipsw). All credit goes to the original authors. This copy is being developed further by Hamedo Dev (حميدو ديف). The original MIT license is kept unchanged.
+
 <p align="center">
   <a href="https://github.com/blacktop/ipsw"><img alt="IPSW Logo" src="https://github.com/blacktop/ipsw/raw/master/www/static/img/logo/ipsw.svg" height="140" /></a>
   <h1 align="center">ipsw</h1>
