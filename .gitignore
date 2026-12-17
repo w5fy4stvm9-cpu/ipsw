@@ -1,0 +1,92 @@
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.a
+/ipsw
+
+# Test binary, build with `go test -c`
+*.test
+
+# Output of the go coverage tool, specifically when used with LiteIDE
+*.out
+
+# Local cache
+.gocache
+
+# IDE
+.idea
+.vscode
+debug
+__debug_*
+.env
+
+# Go Work
+*.work
+*.work.sum
+
+# ipsw files
+*.ipsw
+*.zip
+*.im4p
+*.img4
+*_Restore
+usr
+*.xz
+*.bin
+*.s
+.DS_Store
+*.dmg
+*.aea
+*.signature
+
+# Repo
+*.bu
+dist/
+test-caches/
+completions/
+manpages/
+*.txt
+*.swift
+*.prof
+*.download
+checksums.txt.sha1
+mg.*
+btm.go
+
+# Docs
+public
+site/
+www/docs/static/releases*.json
+
+# Other
+*.unstripped
+*.bndb
+*.lock
+*.mobileprovision
+*.img
+*.pkg
+*.ips
+*.golden
+internal/commands/ida/dscu/data/dscu.py
+internal/download/data/proto
+venv/
+keybag.plist
+OPC/
+hack/iometa-compare/
+
+# Unicorn EMU
+unicorn2/
+
+# 🤫
+cmd/ipsw/cmd/sb/sb_*.go
+!cmd/ipsw/cmd/sb/sb_diff.go
+internal/commands/sb/
+pkg/sandbox/
+pkg/ext/
+
+# Agent skill: the shipped files that blanket rules above would drop
+!/skills/ipsw/LICENSE.txt
+!/internal/skills/ipsw.zip

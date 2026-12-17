@@ -1,0 +1,36 @@
+---
+id: cat
+title: cat
+hide_title: true
+hide_table_of_contents: true
+sidebar_label: cat
+description: cat file rooted at /var/mobile/Media
+---
+## ipsw idev afc cat
+
+cat file rooted at /var/mobile/Media
+
+```
+ipsw idev afc cat [flags]
+```
+
+### Options
+
+```
+  -h, --help[=true|false]   help for cat
+```
+
+### Options inherited from parent commands
+
+```
+      --color[=true|false]      colorize output
+      --config string           config file (default is $HOME/.config/ipsw/config.yaml)
+      --no-color[=true|false]   disable colorize output
+  -u, --udid string             Device UniqueDeviceID to connect to
+  -V, --verbose[=true|false]    verbose output
+```
+
+### SEE ALSO
+
+* [ipsw idev afc](/docs/cli/ipsw/idev/afc)	 - FileSystem commands
+

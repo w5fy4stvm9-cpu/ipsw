@@ -1,0 +1,149 @@
+/*
+Copyright © 2018-2026 blacktop
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+package dyld
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/apex/log"
+	"github.com/blacktop/ipsw/internal/commands/dsc"
+	"github.com/blacktop/ipsw/internal/utils"
+	"github.com/blacktop/ipsw/pkg/dyld"
+	"github.com/pkg/errors"
+	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
+)
+
+func init() {
+	DyldCmd.AddCommand(machoO2aCmd)
+	machoO2aCmd.Flags().BoolP("dec", "d", false, "Return address in decimal")
+	machoO2aCmd.Flags().BoolP("hex", "x", false, "Return address in hexadecimal")
+	viper.BindPFlag("dyld.o2a.dec", machoO2aCmd.Flags().Lookup("dec"))
+	viper.BindPFlag("dyld.o2a.hex", machoO2aCmd.Flags().Lookup("hex"))
+}
+
+// machoO2aCmd represents the o2a command
+var machoO2aCmd = &cobra.Command{
+	Use:   "o2a <DSC> <OFFSET>",
+	Short: "Convert offset to address",
+	Args:  cobra.ExactArgs(2),
+	ValidArgsFunction: func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+		if len(args) != 0 {
+			return nil, cobra.ShellCompDirectiveNoFileComp
+		}
+		return getDSCs(toComplete), cobra.ShellCompDirectiveDefault
+	},
+	SilenceErrors: true,
+	RunE: func(cmd *cobra.Command, args []string) error {
+
+		inDec := viper.GetBool("dyld.o2a.dec")
+		inHex := viper.GetBool("dyld.o2a.hex")
+
+		if inDec && inHex {
+			return fmt.Errorf("you can only use --dec OR --hex")
+		}
+
+		offset, err := utils.ConvertStrToInt(args[1])
+		if err != nil {
+			return err
+		}
+
+		dscPath := filepath.Clean(args[0])
+
+		fileInfo, err := os.Lstat(dscPath)
+		if err != nil {
+			return fmt.Errorf("file %s does not exist", dscPath)
+		}
+
+		// Check if file is a symlink
+		if fileInfo.Mode()&os.ModeSymlink != 0 {
+			symlinkPath, err := os.Readlink(dscPath)
+			if err != nil {
+				return errors.Wrapf(err, "failed to read symlink %s", dscPath)
+			}
+			// TODO: this seems like it would break
+			linkParent := filepath.Dir(dscPath)
+			linkRoot := filepath.Dir(linkParent)
+
+			dscPath = filepath.Join(linkRoot, symlinkPath)
+		}
+
+		f, err := dyld.Open(dscPath)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+
+		if f.Headers[f.UUID].CacheType == dyld.CacheTypeUniversal {
+			utils.Indent(log.Warn, 2)("dyld4 cache with stub islands detected (will search within dyld_subcache_entry's cacheVMOffsets)")
+		} else if f.IsDyld4 {
+			utils.Indent(log.Warn, 2)("dyld4 cache detected (will search for offset in each subcache)")
+		}
+
+		addr, err := dsc.ConvertOffsetToAddress(f, offset)
+		if err != nil {
+			return err
+		}
+
+		for _, addr := range addr.Files {
+			if inDec {
+				fmt.Printf("%d\n", addr.Address)
+			} else if inHex {
+				fmt.Printf("%#x\n", addr.Address)
+			} else {
+				if f.IsDyld4 {
+					log.WithFields(log.Fields{
+						"hex": fmt.Sprintf("%#x", addr.Address),
+						"dec": fmt.Sprintf("%d", addr.Address),
+						"sub_cache": fmt.Sprintf("dsc%-16s mapping: %s, UUID: %s",
+							addr.SubCache.Extension,
+							addr.SubCache.Mapping,
+							addr.SubCache.UUID,
+						),
+					}).Info("Address")
+				} else {
+					log.WithFields(log.Fields{
+						"hex":     fmt.Sprintf("%#x", addr.Address),
+						"dec":     fmt.Sprintf("%d", addr.Address),
+						"mapping": addr.SubCache.Mapping,
+					}).Info("Address")
+				}
+			}
+		}
+
+		if addr.Cache != nil {
+			log.WithFields(log.Fields{
+				"hex": fmt.Sprintf("%#x", addr.Cache.Address),
+				"dec": fmt.Sprintf("%d", addr.Cache.Address),
+				"sub_cache": fmt.Sprintf("dsc%-16s mapping: %s, UUID: %s",
+					addr.Cache.SubCache.Extension,
+					addr.Cache.SubCache.Mapping,
+					addr.Cache.SubCache.UUID,
+				),
+			}).Info("CACHE address")
+		}
+
+		return nil
+	},
+}

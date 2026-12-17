@@ -1,0 +1,42 @@
+# Ignore .git folder
+.git*
+.gitignore
+
+dist*
+docs*
+
+.devcontainer
+.github
+.idea
+.vscode
+debug
+__debug_bin
+hack
+
+# ipsw files
+*.ipsw
+*.zip
+*.xz
+*.im4p
+kernelcache.*
+dyld_shared_cache*
+*_Restore
+public
+System
+usr
+
+.DS_Store
+.goreleaser.yml
+LICENSE
+Makefile
+README.md
+appveyor.yml
+
+# Repo
+*.bu
+dist/
+test-caches/
+pkg/dyld/slide_info.txt
+
+*.download
+checksums.txt.sha1
